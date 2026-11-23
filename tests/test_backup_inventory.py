@@ -269,6 +269,67 @@ class BackupInventoryReadOnlyTests(unittest.TestCase):
         self.assertEqual(results.manifest_sha256, expected_digest)
         self.assertTrue(results.digest_match)
 
+    def test_unreadable_backup_digest_reaches_invalid_classification(self):
+        backup_path = _make_backup_fixture(
+            self.directory, "alpha.sqlite3"
+        )
+        manifest_path = backup_path.with_name(
+            backup_path.name + ".manifest.json"
+        )
+
+        with patch(
+            "origin_trader.storage.backup_inventory._sha256_of_file",
+            return_value=None,
+        ):
+            (results,) = inventory_backups(self.directory)
+
+        self.assertEqual(results.status, STATUS_INVALID)
+        self.assertEqual(
+            results.failure_reason,
+            "backup artifact could not be read",
+        )
+        self.assertEqual(results.backup_path, backup_path)
+        self.assertEqual(results.manifest_path, manifest_path)
+        self.assertIsNone(results.sha256)
+        self.assertIsNone(results.digest_match)
+
+    def test_manifest_open_failure_reaches_invalid_classification(self):
+        backup_path = _make_backup_fixture(
+            self.directory, "alpha.sqlite3"
+        )
+        manifest_path = backup_path.with_name(
+            backup_path.name + ".manifest.json"
+        )
+        expected_digest = backup_inventory._sha256_of_file(backup_path)
+        real_open = backup_inventory._open_regular_readonly
+
+        def open_only_for_backup(path):
+            if Path(path) == manifest_path:
+                return None
+            return real_open(path)
+
+        with patch(
+            "origin_trader.storage.backup_inventory._open_regular_readonly",
+            side_effect=open_only_for_backup,
+        ):
+            (results,) = inventory_backups(self.directory)
+
+        self.assertEqual(results.status, STATUS_INVALID)
+        self.assertEqual(
+            results.failure_reason,
+            "manifest could not be read",
+        )
+        self.assertEqual(results.backup_path, backup_path)
+        self.assertEqual(results.manifest_path, manifest_path)
+        self.assertIsNone(results.backup_id)
+        self.assertIsNone(results.snapshot_utc)
+        self.assertIsNone(results.source_schema_version)
+        self.assertIsNone(results.event_count)
+        self.assertIsNone(results.highest_event_id)
+        self.assertEqual(results.sha256, expected_digest)
+        self.assertIsNone(results.manifest_sha256)
+        self.assertIsNone(results.digest_match)
+
     def test_incomplete_backup_reported_separately(self):
         backup_path = _make_backup_fixture(
             self.directory,
