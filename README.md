@@ -72,6 +72,14 @@ ORIGIN TRADER is currently OBSERVE-only. No order execution is implemented, and 
 
 Cryptographic tamper detection and signed audit checkpoints are not yet implemented.
 
+## Security Documentation
+
+- `CONSTITUTION.md` §9.1 — universal ORIGIN Security Standard.
+- `TECHNICAL_SPEC.md` §12 — ORIGIN TRADER security architecture (including §12.9, Backup Trust-Anchor Protocol).
+- `docs/TRUST_ANCHOR_PROTOCOL.md` — proposed normative backup trust-anchor specification; not design-approved or implementation-approved.
+
+The trust-anchor protocol is not approved or implemented. Signed checkpoints, the trust-state journal and offline trust-anchor functionality are not operational.
+
 ## Project Vision
 
 ORIGIN TRADER is the first step in a broader ORIGIN software vision: developing persistent, intelligent and autonomous software systems with controlled authority, continuous learning and accountable evolution.
